@@ -14,10 +14,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.11.1'
-      - name: Unpack
+      - name: Get source
         run: |
-          if [ ! -f project.zip ]; then echo "Upload project.zip first"; exit 1; fi
-          unzip -o project.zip -d src
+          mkdir -p src
+          if [ -f app/build.gradle ]; then
+            echo "Building from the folders in the repository"
+            cp -r app build.gradle settings.gradle src/
+          elif [ -f project.zip ]; then
+            echo "Building from project.zip"
+            unzip -o project.zip -d src
+          else
+            echo "Upload the app folder, build.gradle and settings.gradle first"; exit 1
+          fi
       - name: Decode signing key
         if: env.KEYSTORE_BASE64 != ''
         env:
