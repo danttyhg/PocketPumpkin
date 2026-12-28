@@ -1,0 +1,46 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Background -->
+    <path
+        android:fillColor="#181B22"
+        android:pathData="M24,0 L84,0 Q108,0 108,24 L108,84 Q108,108 84,108 L24,108 Q0,108 0,84 L0,24 Q0,0 24,0 Z" />
+    <!-- Stem -->
+    <path
+        android:fillColor="#4D7C0F"
+        android:pathData="M48,18 L60,18 L60,30 L48,30 Z" />
+    <!-- Pumpkin body -->
+    <path
+        android:fillColor="#EA580C"
+        android:pathData="M24,30 L84,30 L84,84 L24,84 Z" />
+    <!-- Lighter center panel -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M34,30 L74,30 L74,84 L34,84 Z" />
+    <!-- Top highlight -->
+    <path
+        android:fillColor="#FB923C"
+        android:pathData="M38,34 L70,34 L70,40 L38,40 Z" />
+    <!-- Bottom shade -->
+    <path
+        android:fillColor="#C2410C"
+        android:pathData="M24,76 L84,76 L84,84 L24,84 Z" />
+    <!-- Left eye -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M34,46 L48,46 L48,56 L34,56 Z" />
+    <!-- Right eye -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M60,46 L74,46 L74,56 L60,56 Z" />
+    <!-- Nose -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M50,56 L58,56 L58,62 L50,62 Z" />
+    <!-- Smile -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M34,66 L42,66 L42,72 L50,72 L50,66 L58,66 L58,72 L66,72 L66,66 L74,66 L74,76 L34,76 Z" />
+</vector>
