@@ -16,7 +16,8 @@ A simple Android launcher that lets you host a **PumpkinMC** Minecraft server (J
   - **Server Icon Picker:** Choose any gallery image—auto-cropped to `64×64` `icon.png`.
 - **`.wasm` Plugin Manager:** Install WebAssembly plugins directly into `server/plugins/`, toggle them ON/OFF, or delete them.
 - **Player Tools & Settings:** Online player list with tap-to-moderate (`op`, `deop`, `whitelist`, `kick`, `ban`, `pardon`), **View/Simulation distance** sliders (`4–16`), **Bedrock chunk caching**, **Online mode**, PvP, Hardcore, Whitelist, Auto-restart on crash, and Telemetry toggle.
-- **Server Files Access:** Exposes the default server directory through Android's built-in Files app (`DocumentsProvider`).
+- **Server Files Access:** Exposes each server profile directory through Android's built-in Files app (`DocumentsProvider`).
+- **Diagnostics & Migration (v1.0):** Full multi-profile export/import, storage breakdown & log cleanup, PumpkinMC version pinning/rollback, idle auto-stop, quick gamerules dialog, and a redacted **Support Report**.
 
 ## Installation & Updating
 1. Download the latest APK from **Releases** (or the **Actions** artifact).
@@ -30,15 +31,20 @@ Pocket Pumpkin intentionally uses `targetSdk 28` (Android 9 rules), the same app
 
 Because of this, the app is distributed directly as an APK rather than through the Google Play Store.
 
+## Repository Layout
+- `project/` — Android app source (`com.pocketpumpkin.app`, Java 17, plain Android SDK views, zero external libraries).
+- `.github/workflows/build.yml` — GitHub Actions CI that builds the APK (with `libplayitd.so` caching for `playit-agent v2.1.1`).
+- `.agents/` — Always-on Graphify rule and workflow for AI coding assistants (`graphify-out/` is generated locally and gitignored).
+
 ## Building from Source
 1. Fork or clone this repository.
-2. Place the Android project inside `project/` (or at the repository root as `app/`, `build.gradle`, and `settings.gradle`, without any private keystore). `project.zip` is also supported as a fallback.
+2. Keep the Android project inside `project/` (or at the repository root as `app/`, `build.gradle`, and `settings.gradle`, without any private keystore).
 3. Optional: add these **GitHub Secrets** under **Settings → Secrets and variables → Actions** if you want signed, upgradable releases:
    - `KEYSTORE_BASE64`
    - `KEYSTORE_PASSWORD`
    - `KEY_ALIAS`
    - `KEY_PASSWORD`
-4. Run the **Build app** workflow in the **Actions** tab.
+4. Run the **Build app** workflow in the **Actions** tab (the compiled `libplayitd.so` binary is cached between runs automatically).
 
 *(If no signing secrets are set, Gradle falls back to its default debug key automatically.)*
 

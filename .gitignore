@@ -1,0 +1,29 @@
+# Signing keys & secrets (never commit publicly)
+*.keystore
+*.jks
+KEYSTORE_BASE64.txt
+HANDOFF.md
+.env
+*.env
+local.properties
+
+# Android & Gradle build outputs
+.gradle/
+**/.gradle/
+build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+
+# IDE & OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated local Graphify index (rebuilt with `graphify extract project --code-only --out .`)
+graphify-out/

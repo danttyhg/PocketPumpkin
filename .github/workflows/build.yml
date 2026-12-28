@@ -1,7 +1,24 @@
 name: Build app
+
 on:
   push:
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.agents/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYIT_VERSION: v2.1.1
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,11 +40,9 @@ jobs:
           elif [ -f project/app/build.gradle ]; then
             echo "Building from project/ folder"
             cp -r project/app project/build.gradle project/settings.gradle src/
-          elif [ -f project.zip ]; then
-            echo "Building from project.zip"
-            unzip -o project.zip -d src
           else
-            echo "No app source found (app/, project/app/, or project.zip)"; exit 1
+            echo "No app source found (expected app/build.gradle or project/app/build.gradle)"
+            exit 1
           fi
       - name: Decode signing key
         if: env.KEYSTORE_BASE64 != ''
@@ -35,11 +50,18 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > src/app/release.keystore
+      - name: Cache playitd
+        id: playit-cache
+        uses: actions/cache@v6
+        with:
+          path: src/app/src/main/jniLibs/arm64-v8a/libplayitd.so
+          key: playitd-arm64-${{ env.PLAYIT_VERSION }}-${{ runner.os }}
       - name: Build playit
+        if: steps.playit-cache.outputs.cache-hit != 'true'
         # If this fails the app is still built, just without joining from anywhere.
         continue-on-error: true
         run: |
-          git clone --depth 1 --branch v2.1.1 https://github.com/playit-cloud/playit-agent.git playit
+          git clone --depth 1 --branch "$PLAYIT_VERSION" https://github.com/playit-cloud/playit-agent.git playit
           cd playit
           BIN="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           rustup target add aarch64-linux-android
