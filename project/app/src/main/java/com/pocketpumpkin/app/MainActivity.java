@@ -202,6 +202,7 @@ public class MainActivity extends Activity {
         setContentView(buildShell());
         show(home);
         checkForUpdates(false);
+        Changelog.showIfUpdated(this);
         // Only offer the guide by itself on a brand new install.
         if (!globalPrefs().getBoolean("setupDone", false)
                 && !new File(serverDir(), "pumpkin.toml").exists()) runSetup();
