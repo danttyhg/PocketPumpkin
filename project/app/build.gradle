@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def keystoreFile = file('release.keystore')
+
+android {
+    namespace 'com.pocketpumpkin.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.pocketpumpkin.app'
+        minSdk 26
+        // Kept at 28 on purpose: newer Android targets cannot execute a downloaded server binary.
+        targetSdk 28
+        versionCode 9
+        versionName '0.9'
+    }
+    packaging {
+        // Unpacks the playit helper to disk so it can be run.
+        jniLibs { useLegacyPackaging true }
+    }
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            debug {
+                storeFile keystoreFile
+                storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+                keyAlias System.getenv('KEY_ALIAS') ?: ''
+                keyPassword System.getenv('KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
