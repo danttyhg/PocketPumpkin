@@ -80,6 +80,8 @@ final class RemoteScreen {
         LinearLayout mainCard = ui.card();
         ui.page = mainCard;
         ui.text("PLAYIT.GG CONNECTION", 11, MainActivity.ACCENT, true).setPadding(0, 0, 0, ui.dp(4));
+        ui.button("Set up playit.gg (guided wizard)", MainActivity.ACCENT, v -> PlayitSetup.showWizard(ui));
+        ui.buttonOutlined("Open playit.gg dashboard", v -> PlayitSetup.openUrl(ui, "https://playit.gg/manage/agents", ui));
         ui.tunnelOn = ui.toggleSwitch("Use playit.gg", p.getBoolean("tunnel", false));
         ui.text("Agent secret key (keep it private)", 13, MainActivity.TEXT_MUTED, false);
         ui.playitKey = ui.field(p.getString("playitKey", ""),

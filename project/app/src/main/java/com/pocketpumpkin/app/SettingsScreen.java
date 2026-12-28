@@ -162,7 +162,6 @@ final class SettingsScreen {
         ui.page = updateCard;
         ui.text("APP UPDATES", 11, MainActivity.ACCENT, true).setPadding(0, 0, 0, ui.dp(4));
         ui.text("Version " + MainActivity.APP_VERSION + ". New versions are checked for automatically.", 13, MainActivity.TEXT_MUTED, false);
-        ui.buttonOutlined("Check for updates now", v -> ui.checkForUpdates(true));
         ui.buttonOutlined("View changelog (all versions)", v -> Changelog.showDialog(ui));
         ui.buttonOutlined("Copy support report", v -> {
             String report = SupportReport.build(ui, MainActivity.APP_VERSION);

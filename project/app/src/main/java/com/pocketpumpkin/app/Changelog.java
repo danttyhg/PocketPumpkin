@@ -41,13 +41,21 @@ final class Changelog {
     }
 
     private static final ReleaseEntry[] LOCAL_ENTRIES = {
-        new ReleaseEntry("v1.1", "Latest",
+        new ReleaseEntry("v1.2", "Latest",
+            "• Dedicated Home Menu (My servers, Settings, Setup guide — no sidebar)\n"
+          + "• Profile workspace sidebar (Full console, Player tools, World & backups, Plugins, Tunnel connection)\n"
+          + "• Renamed Join from anywhere to Tunnel connection\n"
+          + "• Fixed per-profile Server files opening Main Server root\n"
+          + "• Removed manual Check for updates button (auto-checks on open)\n"
+          + "• Updated Setup guide & playit.gg account registration/connection wizard", false),
+        new ReleaseEntry("v1.1", "2026-12-28",
             "• Visual MOTD Builder with live Minecraft § color & style preview\n"
           + "• Per-profile offline Player History Log (last seen, join counts, Clear history)\n"
           + "• 2×1 Home Screen Widget & Quick Settings tile for one-tap Start / Stop\n"
           + "• Optional Auto-Start on Reboot (OFF by default, crash-loop guard + OEM tip)\n"
           + "• Pure-Java QR Join Card (Bedrock one-tap link + Java toggle)\n"
           + "• Built-in .wasm Plugin Catalog Browser (SHA-256 verification)\n"
+          + "• Guided playit.gg setup wizard (opens playit.gg + clipboard key paste)\n"
           + "• Automatic in-app Changelog viewer & What's New dialog", false),
         new ReleaseEntry("v1.0", "2026-12-28",
             "• In-app APK updater with browser fallback\n"

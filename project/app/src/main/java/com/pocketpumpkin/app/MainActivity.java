@@ -70,7 +70,7 @@ import android.content.res.ColorStateList;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    static final String APP_VERSION = "1.1";
+    static final String APP_VERSION = "1.2";
     static final String UPDATE_REPO = "danttyhg/PocketPumpkin";
     static final int REQ_EXPORT_BACKUP = 101;
     static final int REQ_IMPORT_BACKUP = 102;
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
     final String[] filterNames = {"All", "Warn/Error", "Chat", "playit", "Backup"};
 
     LinearLayout page;
-    View home, console, world, tools, plugins, settings, remote, tomlEditor, profiles, current;
+    View homeMenu, home, console, world, tools, plugins, settings, remote, tomlEditor, profiles, current;
 
     // App bar, sidebar and home console
     FrameLayout content;
@@ -114,6 +114,8 @@ public class MainActivity extends Activity {
     final List<TextView> menuItems = new ArrayList<>();
     TextView barTitle, homeLog, profileName, profileSub, profileAvatar;
     ScrollView homeLogScroll;
+    ImageButton menuBtn;
+    LinearLayout statusPill;
     LinearLayout profileList;
 
     final String[] heatLabels = {"Off", "Stop at 43°C", "Stop at 45°C", "Stop at 47°C"};
@@ -190,6 +192,7 @@ public class MainActivity extends Activity {
             getWindow().setStatusBarColor(BG);
             getWindow().setNavigationBarColor(BG);
         } catch (Throwable ignored) {}
+        homeMenu = HomeMenuScreen.build(this);
         home = buildHome();
         console = buildConsole();
         world = buildWorld();
@@ -200,7 +203,7 @@ public class MainActivity extends Activity {
         tomlEditor = buildTomlEditor();
         profiles = buildProfiles();
         setContentView(buildShell());
-        show(home);
+        show(homeMenu);
         checkForUpdates(false);
         Changelog.showIfUpdated(this);
         // Only offer the guide by itself on a brand new install.
@@ -209,7 +212,7 @@ public class MainActivity extends Activity {
     }
 
     void runSetup() {
-        new Setup(this, prefs(), this::openBatterySettings, () -> show(remote), () -> {
+        new Setup(this, prefs(), this::openBatterySettings, () -> { show(remote); PlayitSetup.showWizard(this); }, () -> {
             globalPrefs().edit().putBoolean("setupDone", true).apply();
             reloadForProfile();
         }).start();
@@ -928,12 +931,12 @@ public class MainActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(8), dp(6), pad, dp(6));
         column.addView(bar);
-        ImageButton menu = new ImageButton(this);
-        menu.setImageResource(R.drawable.ic_menu);
-        menu.setContentDescription("Menu");
-        menu.setBackground(pressable(rounded(BG, 0, 24)));
-        menu.setOnClickListener(v -> openDrawer(true));
-        bar.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        menuBtn = new ImageButton(this);
+        menuBtn.setImageResource(R.drawable.ic_menu);
+        menuBtn.setContentDescription("Menu");
+        menuBtn.setBackground(pressable(rounded(BG, 0, 24)));
+        menuBtn.setOnClickListener(v -> openDrawer(true));
+        bar.addView(menuBtn, new LinearLayout.LayoutParams(dp(48), dp(48)));
         barTitle = new TextView(this);
         barTitle.setTextSize(20);
         barTitle.setTextColor(TEXT_MAIN);
@@ -942,6 +945,7 @@ public class MainActivity extends Activity {
         bar.addView(barTitle, new LinearLayout.LayoutParams(0, -2, 1f));
 
         LinearLayout pill = new LinearLayout(this);
+        statusPill = pill;
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setPadding(dp(12), dp(6), dp(12), dp(6));
         pill.setBackground(rounded(CARD_ALT, BORDER, 99));
@@ -1002,26 +1006,16 @@ public class MainActivity extends Activity {
         title.setPadding(dp(12), 0, 0, 0);
         header.addView(title);
 
-        section(list, "SERVER");
-        item(list, "Home", R.drawable.ic_home, () -> home, null);
+        item(list, "Back to Home menu", R.drawable.ic_home, () -> homeMenu, null);
+        section(list, "THIS SERVER PROFILE");
+        item(list, "Dashboard", R.drawable.ic_profiles, () -> home, null);
         item(list, "Full console", R.drawable.ic_console, () -> console, null);
-        item(list, "My servers", R.drawable.ic_profiles, () -> profiles, null);
         item(list, "Player tools", R.drawable.ic_players, () -> tools, null);
         item(list, "World & backups", R.drawable.ic_world, () -> world, null);
         item(list, "Plugins", R.drawable.ic_plugin, () -> plugins, null);
-        section(list, "APP");
-        item(list, "Join from anywhere", R.drawable.ic_link, () -> remote, null);
-        item(list, "Settings", R.drawable.ic_settings, () -> settings, null);
+        item(list, "Tunnel connection", R.drawable.ic_link, () -> remote, null);
         item(list, "Edit pumpkin.toml", R.drawable.ic_edit, () -> tomlEditor, null);
         item(list, "Server files", R.drawable.ic_folder, null, this::openFiles);
-        item(list, "Setup guide", R.drawable.ic_guide, null, () -> {
-            if (ServerService.busy) toast("Stop the server first");
-            else {
-                show(home);
-                runSetup();
-            }
-        });
-        item(list, "Check for updates", R.drawable.ic_update, null, () -> checkForUpdates(true));
     }
 
     void section(LinearLayout list, String label) {
@@ -1089,7 +1083,8 @@ public class MainActivity extends Activity {
         if (view == tools) return "Player tools";
         if (view == world) return "World & backups";
         if (view == plugins) return "Plugins";
-        if (view == remote) return "Join from anywhere";
+        if (view == remote) return "Tunnel connection";
+        if (view == homeMenu) return "Pocket Pumpkin";
         if (view == settings) return "Settings";
         if (view == tomlEditor) return "pumpkin.toml";
         return "Pocket Pumpkin";
@@ -1105,7 +1100,11 @@ public class MainActivity extends Activity {
         current = view;
         content.removeAllViews();
         content.addView(view);
-        barTitle.setText(titleFor(view));
+        boolean isTopMenu = (view == homeMenu || view == profiles || view == settings);
+        if (menuBtn != null) menuBtn.setVisibility(isTopMenu ? View.GONE : View.VISIBLE);
+        if (statusPill != null) statusPill.setVisibility(view == homeMenu ? View.GONE : View.VISIBLE);
+        if (isTopMenu && drawer.getVisibility() == View.VISIBLE) openDrawer(false);
+        barTitle.setText(view == home ? Profiles.active(this).name : titleFor(view));
         if (view == home) scrollToEnd(homeLogScroll);
         if (view == console) scrollToEnd(logScroll);
         if (view == world) refreshIconPreview();
@@ -1116,8 +1115,10 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (drawer.getVisibility() == View.VISIBLE) openDrawer(false);
-        else if (current != home) show(home);
-        else super.onBackPressed();
+        else if (current == homeMenu) super.onBackPressed();
+        else if (current == profiles || current == settings) show(homeMenu);
+        else if (current == home) show(profiles);
+        else show(home);
     }
 
     void save() {
@@ -1433,7 +1434,9 @@ public class MainActivity extends Activity {
     }
 
     void openFiles() {
-        Uri uri = DocumentsContract.buildRootUri(FilesProvider.AUTHORITY, FilesProvider.ROOT);
+        String activeId = Profiles.activeId(this);
+        String rootId = Profiles.DEFAULT_ID.equals(activeId) ? FilesProvider.ROOT : activeId;
+        Uri uri = DocumentsContract.buildRootUri(FilesProvider.AUTHORITY, rootId);
         try {
             startActivity(new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, DocumentsContract.Root.MIME_TYPE_ITEM));

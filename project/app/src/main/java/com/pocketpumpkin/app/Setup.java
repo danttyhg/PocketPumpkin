@@ -6,17 +6,17 @@ import android.content.SharedPreferences;
 import android.text.InputType;
 import android.widget.EditText;
 
-/** Asks the basic questions one screen at a time. */
+/** Updated guided setup walking through server basics, battery Unrestricted, and Tunnel connection. */
 final class Setup {
     private final Activity activity;
     private final SharedPreferences prefs;
-    private final Runnable battery, playit, done;
+    private final Runnable battery, tunnelWizard, done;
 
-    Setup(Activity activity, SharedPreferences prefs, Runnable battery, Runnable playit, Runnable done) {
+    Setup(Activity activity, SharedPreferences prefs, Runnable battery, Runnable tunnelWizard, Runnable done) {
         this.activity = activity;
         this.prefs = prefs;
         this.battery = battery;
-        this.playit = playit;
+        this.tunnelWizard = tunnelWizard;
         this.done = done;
     }
 
@@ -24,7 +24,9 @@ final class Setup {
         EditText name = new EditText(activity);
         name.setInputType(InputType.TYPE_CLASS_TEXT);
         name.setText(prefs.getString("name", "My Pocket Server"));
-        screen("1 of 4: Name your server").setView(name)
+        screen("1 of 4: Name your server")
+            .setMessage("Each profile in My servers keeps its own world, plugins, backups, and files.")
+            .setView(name)
             .setPositiveButton("Next", (d, i) -> {
                 String value = name.getText().toString().trim();
                 if (!value.isEmpty()) prefs.edit().putString("name", value).apply();
@@ -52,9 +54,9 @@ final class Setup {
 
     private void lastStep() {
         screen("4 of 4: Keep it running")
-            .setMessage("Android may pause the server when the screen is off. In the next screen "
-                + "tap Battery, then choose Unrestricted. Come back here when done.")
-            .setPositiveButton("Open settings", (d, i) -> {
+            .setMessage("Android may pause the server when the screen is off. Tap Battery, then choose "
+                + "Unrestricted. On Xiaomi or Infinix phones, also enable OS Autostart if you use boot auto-start.")
+            .setPositiveButton("Open battery settings", (d, i) -> {
                 finish();
                 battery.run();
             })
@@ -64,10 +66,10 @@ final class Setup {
 
     private void finish() {
         done.run();
-        screen("Friends outside your Wi-Fi?")
-            .setMessage("You need a free playit.gg account for that. You can also do this later "
-                + "from Join from anywhere in the menu.")
-            .setPositiveButton("Set it up", (d, i) -> playit.run())
+        screen("Set up Tunnel connection (playit.gg)?")
+            .setMessage("Let friends outside your Wi-Fi join with a free playit.gg account. "
+                + "You can register a new account or connect an existing one anytime from Tunnel connection inside a server profile.")
+            .setPositiveButton("Open playit.gg wizard", (d, i) -> tunnelWizard.run())
             .setNegativeButton("Not now", null)
             .show();
     }

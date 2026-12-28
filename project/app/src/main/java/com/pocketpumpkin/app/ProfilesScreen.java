@@ -183,6 +183,7 @@ final class ProfilesScreen {
         } else {
             Profiles.setActive(ui, profile.id);
             ui.reloadForProfile();
+            ui.show(ui.home);
             ui.toast("Switched to " + profile.name);
         }
     }
