@@ -41,7 +41,11 @@ final class Changelog {
     }
 
     private static final ReleaseEntry[] LOCAL_ENTRIES = {
-        new ReleaseEntry("v1.1", "Latest",
+        new ReleaseEntry("v1.1.1", "Latest",
+            "• Automatic playit.gg agent claiming (one-tap browser Approve, no Secret Key copy/paste)\n"
+          + "• Added quick Open playit.gg dashboard button in Join from anywhere",
+            false),
+        new ReleaseEntry("v1.1", "2026-12-28",
             "• Visual MOTD Builder with live Minecraft § color & style preview\n"
           + "• Per-profile offline Player History Log (last seen, join counts, Clear history)\n"
           + "• 2×1 Home Screen Widget & Quick Settings tile for one-tap Start / Stop\n"

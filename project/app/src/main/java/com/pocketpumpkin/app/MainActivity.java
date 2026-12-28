@@ -70,7 +70,7 @@ import android.content.res.ColorStateList;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    static final String APP_VERSION = "1.1";
+    static final String APP_VERSION = "1.1.1";
     static final String UPDATE_REPO = "danttyhg/PocketPumpkin";
     static final int REQ_EXPORT_BACKUP = 101;
     static final int REQ_IMPORT_BACKUP = 102;
