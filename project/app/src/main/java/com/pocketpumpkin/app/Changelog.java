@@ -43,7 +43,8 @@ final class Changelog {
     private static final ReleaseEntry[] LOCAL_ENTRIES = {
         new ReleaseEntry("v1.1.1", "Latest",
             "• Automatic playit.gg agent claiming (one-tap browser Approve, no Secret Key copy/paste)\n"
-          + "• Added quick Open playit.gg dashboard button in Join from anywhere",
+          + "• Added quick Open playit.gg dashboard button in Join from anywhere\n"
+          + "• Changelog fixes: Activity lifecycle guards, in-place refresh, richer merged notes, and exact version matching",
             false),
         new ReleaseEntry("v1.1", "2026-12-28",
             "• Visual MOTD Builder with live Minecraft § color & style preview\n"
@@ -92,6 +93,7 @@ final class Changelog {
 
     /** Shows "What's new" automatically once after upgrading to a newer version. */
     static void showIfUpdated(MainActivity ui) {
+        if (ui.isFinishing() || ui.isDestroyed()) return;
         SharedPreferences g = ui.globalPrefs();
         String lastSeen = g.getString(PREF_LAST_SEEN, "");
         String current = MainActivity.APP_VERSION;
@@ -99,20 +101,56 @@ final class Changelog {
         g.edit().putString(PREF_LAST_SEEN, current).apply();
         // Skip popup on a brand-new install where the setup guide is about to run.
         if (lastSeen.isEmpty() && !g.getBoolean("setupDone", false)) return;
-        ReleaseEntry latest = LOCAL_ENTRIES[0];
+        ReleaseEntry entry = findEntryForVersion(current);
         new AlertDialog.Builder(ui)
             .setTitle("What's new in v" + current)
-            .setMessage(latest.notes)
+            .setMessage(entry.notes)
             .setPositiveButton("Awesome", null)
             .setNeutralButton("Full changelog", (d, w) -> showDialog(ui))
             .show();
     }
 
-    /** Opens the full changelog dialog, refreshing GitHub Releases in the background. */
+    /** Finds the built-in entry matching the given version string, falling back to the newest entry. */
+    static ReleaseEntry findEntryForVersion(String version) {
+        String key = normalizeVersion(version);
+        for (ReleaseEntry entry : LOCAL_ENTRIES) {
+            if (normalizeVersion(entry.version).equalsIgnoreCase(key)) {
+                return entry;
+            }
+        }
+        return LOCAL_ENTRIES[0];
+    }
+
+    /** Opens the full changelog dialog, refreshing GitHub Releases in place. */
     static void showDialog(MainActivity ui) {
+        if (ui.isFinishing() || ui.isDestroyed()) return;
         List<ReleaseEntry> initial = new ArrayList<>();
         for (ReleaseEntry e : LOCAL_ENTRIES) initial.add(e);
-        AlertDialog dialog = buildDialog(ui, initial, "Checking GitHub Releases...");
+
+        ScrollView scroll = new ScrollView(ui);
+        LinearLayout root = new LinearLayout(ui);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
+        root.setBackgroundColor(MainActivity.CARD);
+        scroll.addView(root);
+
+        TextView subtitleView = new TextView(ui);
+        subtitleView.setTextSize(11);
+        subtitleView.setTextColor(MainActivity.TEXT_MUTED);
+        subtitleView.setPadding(0, 0, 0, ui.dp(8));
+        root.addView(subtitleView);
+
+        LinearLayout entriesContainer = new LinearLayout(ui);
+        entriesContainer.setOrientation(LinearLayout.VERTICAL);
+        root.addView(entriesContainer);
+
+        updateDialogContent(ui, subtitleView, entriesContainer, initial, "Checking GitHub Releases...");
+
+        AlertDialog dialog = new AlertDialog.Builder(ui)
+            .setTitle("Changelog")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create();
         dialog.show();
 
         ui.bgPool.execute(() -> {
@@ -121,46 +159,29 @@ final class Changelog {
                 if (!remote.isEmpty()) {
                     List<ReleaseEntry> merged = merge(remote, initial);
                     ui.handler.post(() -> {
-                        if (dialog.isShowing()) {
-                            dialog.dismiss();
-                            buildDialog(ui, merged, "Synced from GitHub Releases").show();
-                        }
+                        if (ui.isFinishing() || ui.isDestroyed() || !dialog.isShowing()) return;
+                        updateDialogContent(ui, subtitleView, entriesContainer, merged, "Synced from GitHub Releases");
                     });
                 } else {
                     ui.handler.post(() -> {
-                        if (dialog.isShowing()) {
-                            dialog.dismiss();
-                            buildDialog(ui, initial, "Built-in history (no GitHub releases yet)").show();
-                        }
+                        if (ui.isFinishing() || ui.isDestroyed() || !dialog.isShowing()) return;
+                        updateDialogContent(ui, subtitleView, entriesContainer, initial, "Built-in history (no GitHub releases yet)");
                     });
                 }
             } catch (Throwable ignored) {
                 ui.handler.post(() -> {
-                    if (dialog.isShowing()) {
-                        dialog.dismiss();
-                        buildDialog(ui, initial, "Offline — showing built-in history").show();
-                    }
+                    if (ui.isFinishing() || ui.isDestroyed() || !dialog.isShowing()) return;
+                    updateDialogContent(ui, subtitleView, entriesContainer, initial, "Offline — showing built-in history");
                 });
             }
         });
     }
 
-    private static AlertDialog buildDialog(MainActivity ui, List<ReleaseEntry> entries, String subtitle) {
-        ScrollView scroll = new ScrollView(ui);
-        LinearLayout list = new LinearLayout(ui);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
-        list.setBackgroundColor(MainActivity.CARD);
-        scroll.addView(list);
-
-        if (subtitle != null && !subtitle.isEmpty()) {
-            TextView sub = new TextView(ui);
-            sub.setText(subtitle);
-            sub.setTextSize(11);
-            sub.setTextColor(MainActivity.TEXT_MUTED);
-            sub.setPadding(0, 0, 0, ui.dp(8));
-            list.addView(sub);
-        }
+    private static void updateDialogContent(MainActivity ui, TextView subtitleView,
+                                            LinearLayout container, List<ReleaseEntry> entries,
+                                            String subtitle) {
+        subtitleView.setText(subtitle == null ? "" : subtitle);
+        container.removeAllViews();
 
         for (ReleaseEntry e : entries) {
             LinearLayout card = new LinearLayout(ui);
@@ -188,28 +209,62 @@ final class Changelog {
             body.setLineSpacing(ui.dp(2), 1.0f);
             card.addView(body);
 
-            list.addView(card, lp);
+            container.addView(card, lp);
         }
-
-        return new AlertDialog.Builder(ui)
-            .setTitle("Changelog")
-            .setView(scroll)
-            .setPositiveButton("Close", null)
-            .create();
     }
 
-    private static List<ReleaseEntry> merge(List<ReleaseEntry> remote, List<ReleaseEntry> local) {
-        List<ReleaseEntry> out = new ArrayList<>(remote);
+    static List<ReleaseEntry> merge(List<ReleaseEntry> remote, List<ReleaseEntry> local) {
+        List<ReleaseEntry> out = new ArrayList<>();
+        // Keep matching remote entries unless their body is empty or only an auto-generated Full Changelog link.
+        for (ReleaseEntry r : remote) {
+            String rKey = normalizeVersion(r.version);
+            ReleaseEntry matchedLocal = null;
+            for (ReleaseEntry l : local) {
+                if (normalizeVersion(l.version).equalsIgnoreCase(rKey)) {
+                    matchedLocal = l;
+                    break;
+                }
+            }
+            if (matchedLocal != null && isStubNotes(r.notes) && !matchedLocal.notes.isEmpty()) {
+                String date = r.date.isEmpty() ? matchedLocal.date : r.date;
+                out.add(new ReleaseEntry(r.version, date, matchedLocal.notes, false));
+            } else {
+                out.add(r);
+            }
+        }
+        // Add any local entries that aren't published on GitHub yet.
         for (ReleaseEntry l : local) {
             boolean dup = false;
-            String lKey = l.version.replaceFirst("^[vV]", "");
+            String lKey = normalizeVersion(l.version);
             for (ReleaseEntry r : remote) {
-                String rKey = r.version.replaceFirst("^[vV]", "");
-                if (rKey.equalsIgnoreCase(lKey)) { dup = true; break; }
+                if (normalizeVersion(r.version).equalsIgnoreCase(lKey)) {
+                    dup = true;
+                    break;
+                }
             }
             if (!dup) out.add(l);
         }
         return out;
+    }
+
+    static boolean isStubNotes(String notes) {
+        if (notes == null) return true;
+        String trimmed = notes.trim();
+        if (trimmed.isEmpty()) return true;
+        String[] lines = trimmed.split("\\r?\\n");
+        for (String line : lines) {
+            String s = line.trim();
+            if (s.isEmpty()) continue;
+            if (!s.matches("(?i)^\\*\\*full changelog\\*\\*:.*$")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static String normalizeVersion(String version) {
+        if (version == null) return "";
+        return version.trim().replaceFirst("^[vV]", "");
     }
 
     private static List<ReleaseEntry> fetchRemote(String repo) throws Exception {
