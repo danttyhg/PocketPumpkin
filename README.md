@@ -44,6 +44,8 @@ Run a lightweight [PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin) Minecraft s
 2. Run the **GitHub Actions** workflow (`.github/workflows/build.yml`)—it automatically fetches/caches `playitd` and builds/signs the APK with Java 17 and Android SDK 34.
 3. Download the signed APK artifact and **install it over your existing app** (never uninstall first, so your Minecraft worlds stay intact).
 
-## License
+## License & Attribution
 
-See [LICENSE]
+* **Pocket Pumpkin:** Licensed under the terms in [LICENSE](https://www.google.com/search?q=LICENSE).
+* **[PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin):** Licensed under **GPL-3.0** (Plugin API dual-licensed under MIT / Apache-2.0). Not bundled or modified—downloaded separately at runtime as an external server binary.
+* **[playit-agent (`playitd`)](https://github.com/playit-cloud/playit-agent):** Licensed under **BSD-2-Clause**. Bundled as `libplayitd.so` to provide `playit.gg` remote tunneling; copyright and license terms belong to the playit-cloud contributors.
