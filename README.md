@@ -46,4 +46,4 @@ Run a lightweight [PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin) Minecraft s
 
 ## License
 
-See [LICENSE](https://www.google.com/search?q=LICENSE).
+See [LICENSE]
