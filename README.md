@@ -1,57 +1,49 @@
 # Pocket Pumpkin
 
-A simple Android launcher that lets you host a **PumpkinMC** Minecraft server (Java & Bedrock) directly on your phone—no terminal commands required.
+Run a lightweight [PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin) Minecraft server (Java & Bedrock) straight from your Android phone—zero external libraries, dark slate UI, multi-server profiles, and built-in `playit.gg` remote tunneling.
+
+> **Current version:** `v1.1.1` (`versionCode 12`)
 
 ## Features
-- **One-tap Start / Stop** server control with a live status pill, sidebar menu, multi-server profiles (**My servers**), and ongoing notification **Stop server** button (plus live player count).
-- **Live Analytics:** Real-time phone/server **RAM**, server **CPU%**, **Ping** latency, **Uptime**, **Battery Temperature**, and **Battery % / Charging** status with rolling graphs.
-- **Phone Protection & Help:** First-time setup guide, automatic overheat/low-battery shutdown (default 45°C / 15%), plain-language crash advice, join alerts, and in-app update checks via GitHub Releases.
-- **Join from Anywhere (`playit.gg`):** Bundled `playitd` (`libplayitd.so`) so Java friends (and experimental Bedrock NetherNet tunnels) can connect over the internet without router port forwarding.
-- **Color-coded Console:** Live auto-scrolling log right on Home (`ERROR` / `WARN` / `[playit]` / `[backup]` / commands), search and filter pills, quick-command chips (`list`, `save-all`, `help`, `time set day`, `weather clear`, `say Hello!`), **Copy**, and **Clear**.
-- **World & Backups:**
-  - Create backups, view sizes, **Restore**, **Export `.zip` to Downloads/Drive**, or **Delete**.
-  - **Import world `.zip`** safely (validates the archive and backs up your current world first).
-  - Optional **Auto-backup on stop** (off by default) with retention (`Keep last 3 / 5 / 10 / Keep all`), plus optional **Scheduled backups** (`_auto` zips kept separate from manual backups).
-  - **Make a new world** (with optional seed) and **Update Pumpkin** button.
-  - **Server Icon Picker:** Choose any gallery image—auto-cropped to `64×64` `icon.png`.
-- **`.wasm` Plugin Manager:** Install WebAssembly plugins directly into `server/plugins/`, toggle them ON/OFF, or delete them.
-- **Player Tools & Settings:** Online player list with tap-to-moderate (`op`, `deop`, `whitelist`, `kick`, `ban`, `pardon`), **View/Simulation distance** sliders (`4–16`), **Bedrock chunk caching**, **Online mode**, PvP, Hardcore, Whitelist, Auto-restart on crash, and Telemetry toggle.
-- **Server Files Access:** Exposes each server profile directory through Android's built-in Files app (`DocumentsProvider`).
-- **Diagnostics & Migration (v1.0):** Full multi-profile export/import, storage breakdown & log cleanup, PumpkinMC version pinning/rollback, idle auto-stop, quick gamerules dialog, and a redacted **Support Report**.
 
-## Installation & Updating
-1. Download the latest APK from **Releases** (or the **Actions** artifact).
-2. Install the APK directly on your Android phone (64-bit `arm64-v8a`, Android 8.0+).
-   - In your phone's battery settings, set **Pocket Pumpkin** to **Unrestricted** so Android doesn't pause the server in the background.
-   - Allow notifications if you want **Join alerts** and overheat/low-battery warnings.
-3. **When updating to a newer version:** Install the new APK **over** the existing app. **Do not uninstall**, or Android will delete your saved world and backups.
+### Remote play & tunneling (`playit.gg`)
 
-## Why does Android warn "Built for an older version of Android"?
-Pocket Pumpkin intentionally uses `targetSdk 28` (Android 9 rules), the same approach used by terminal apps like Termux. Starting in Android 10, Android blocks apps from executing downloaded binaries stored inside their private data directory. Targeting API 28 allows Pocket Pumpkin to download and update the `pumpkin` binary directly inside the app without requiring a full APK rebuild for every PumpkinMC release.
+* **Automatic `playit.gg` agent claiming** (`PlayitClaim.java`): Tap **Connect playit.gg automatically** in *Join from anywhere* to approve your phone once in the browser—no manual Secret Key copy-pasting.
+* **Bundled `playitd` (`v2.1.1`)**: Runs alongside your server for Java (`25565` TCP) and Bedrock (`19132` UDP) tunnels with automatic reconnect.
+* **Pure-Java QR Join Card**: Share a one-tap Bedrock join link or toggle to Java.
 
-Because of this, the app is distributed directly as an APK rather than through the Google Play Store.
+### Server management
 
-## Repository Layout
-- `project/` — Android app source (`com.pocketpumpkin.app`, Java 17, plain Android SDK views, zero external libraries).
-- `.github/workflows/build.yml` — GitHub Actions CI that builds the APK (with `libplayitd.so` caching for `playit-agent v2.1.1`).
-- `.agents/` — Always-on Graphify rule and workflow for AI coding assistants (`graphify-out/` is generated locally and gitignored).
+* **Multi-server profiles**: Keep separate worlds, configs, backups, and plugins per profile while sharing a single `pumpkin` binary.
+* **Live Console on Home**: Search logs, filter pills (`All`, `Warn/Error`, `Chat`, `playit`, `Backup`), color-coded output, and quick command chips.
+* **Visual MOTD Builder**: Live Minecraft `§` color & style preview.
+* **Offline Player History Log**: Per-profile last seen times, join counts, and a *Clear history* action.
+* **`.wasm` Plugin Catalog Browser**: Browse and install plugins with SHA-256 verification.
+* **Safe `pumpkin.toml` Editor**: Automatic `.bak` backups before saving with one-tap restore.
+* **Backups & full migration**: Scheduled `_auto` backups, zip-slip-safe import/export, and full multi-profile backup export (excludes the `pumpkin` binary and `playit.gg` secret key).
+* **PumpkinMC version pinning & rollback**: Pin a release tag or stay on `latest`, with one-tap rollback via `pumpkin.prev`.
 
-## Building from Source
-1. Fork or clone this repository.
-2. Keep the Android project inside `project/` (or at the repository root as `app/`, `build.gradle`, and `settings.gradle`, without any private keystore).
-3. Optional: add these **GitHub Secrets** under **Settings → Secrets and variables → Actions** if you want signed, upgradable releases:
-   - `KEYSTORE_BASE64`
-   - `KEYSTORE_PASSWORD`
-   - `KEY_ALIAS`
-   - `KEY_PASSWORD`
-4. Run the **Build app** workflow in the **Actions** tab (the compiled `libplayitd.so` binary is cached between runs automatically).
+### Android integration & protection
 
-*(If no signing secrets are set, Gradle falls back to its default debug key automatically.)*
+* **2×1 Home Screen Widget & Quick Settings tile**: One-tap Start / Stop without opening the app.
+* **Optional Auto-Start on Reboot**: OFF by default, with a crash-loop guard and OEM tip.
+* **Guard protection** (`Guard.java`): Configurable heat limit, low-battery cutoff, and idle auto-stop.
+* **Files app integration** (`FilesProvider`): Every server profile shows up as its own folder in Android's Files app.
+* **Storage breakdown & Support Report**: Per-profile disk usage, one-tap log cleanup, and a redacted diagnostic report.
+* **In-app updater & Changelog**: Checks `danttyhg/PocketPumpkin` GitHub Releases automatically, merges live release notes with built-in history, and shows a one-time *What's new* dialog after updates.
 
-## Credits
-- **[PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin)** — the Minecraft server binary downloaded and managed by this app.
-- **[playit.gg / playit-agent](https://github.com/playit-cloud/playit-agent)** — compiled from source during CI into `libplayitd.so` for remote tunneling.
+## Requirements & Setup
 
-## Notes
-- This project was built with **AI assistance** and is provided **as-is** under the repository license.
-- Please check and comply with the licenses of PumpkinMC and `playit-agent` if redistributing compiled binaries.
+* **Android 8.0+ (API 26+)** (`targetSdk 28` intentionally so Android allows executing the downloaded server binary and bundled `playitd` helper).
+* **Battery optimization:** Set Pocket Pumpkin to **Unrestricted** in Android battery settings so the server and tunnel aren't paused while running in the background.
+* **Remote play:** Use **Connect playit.gg automatically** in *Join from anywhere*, then add a Java (`25565` TCP) and/or Bedrock (UDP) tunnel on the [playit.gg dashboard](https://www.google.com/search?q=https%3A%2F%2Fplayit.gg%2Faccount%2Ftunnels) and enter the public address in the app.
+
+## Building
+
+1. Fork or clone this repository (`project/` contains `app/`, `build.gradle`, and `settings.gradle`).
+2. Run the **GitHub Actions** workflow (`.github/workflows/build.yml`)—it automatically fetches/caches `playitd` and builds/signs the APK with Java 17 and Android SDK 34.
+3. Download the signed APK artifact and **install it over your existing app** (never uninstall first, so your Minecraft worlds stay intact).
+
+## License
+
+See [LICENSE](https://www.google.com/search?q=LICENSE).
