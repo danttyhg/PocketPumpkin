@@ -70,7 +70,7 @@ import android.content.res.ColorStateList;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    static final String APP_VERSION = "1.1.1";
+    static final String APP_VERSION = "1.1.2";
     static final String UPDATE_REPO = "danttyhg/PocketPumpkin";
     static final int REQ_EXPORT_BACKUP = 101;
     static final int REQ_IMPORT_BACKUP = 102;
@@ -105,7 +105,8 @@ public class MainActivity extends Activity {
     final String[] filterNames = {"All", "Warn/Error", "Chat", "playit", "Backup"};
 
     LinearLayout page;
-    View home, console, world, tools, plugins, settings, remote, tomlEditor, profiles, current;
+    View home, console, world, tools, plugins, settings, appSettings, remote, tomlEditor, profiles, current;
+    final List<TextView> navTabs = new ArrayList<>();
 
     // App bar, sidebar and home console
     FrameLayout content;
@@ -196,6 +197,7 @@ public class MainActivity extends Activity {
         tools = buildTools();
         plugins = buildPlugins();
         settings = buildSettings();
+        appSettings = AppSettingsScreen.build(this);
         remote = buildRemote();
         tomlEditor = buildTomlEditor();
         profiles = buildProfiles();
@@ -591,10 +593,13 @@ public class MainActivity extends Activity {
     void askRenameProfile(Profiles.Profile profile) { ProfilesScreen.askRename(this, profile); }
 
     void reloadForProfile() {
+        tools = buildTools();
         settings = buildSettings();
+        appSettings = AppSettingsScreen.build(this);
         world = buildWorld();
         plugins = buildPlugins();
         tomlEditor = buildTomlEditor();
+        notifyFilesRootsChanged();
         refreshProfiles();
         show(home);
     }
@@ -770,6 +775,16 @@ public class MainActivity extends Activity {
         rlp.setMargins(dp(4), 0, 0, 0);
         btnRow.addView(restoreBtn, rlp);
 
+        Button syncBtn = makeButton("Re-sync from Server config", CARD_ALT, BORDER, v -> {
+            prefs().edit().putBoolean("manualToml", false).apply();
+            tomlStatus.setText("App-managed mode ON — Server config sliders will update pumpkin.toml on next Start.");
+            toast("Re-sync enabled for next Start");
+        });
+        LinearLayout.LayoutParams sylp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sylp.setMargins(0, dp(6), 0, 0);
+        screen.addView(syncBtn, sylp);
+
         return screen;
     }
 
@@ -783,7 +798,8 @@ public class MainActivity extends Activity {
         try {
             String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             tomlInput.setText(text);
-            tomlStatus.setText("Loaded " + file.getName() + " (" + Worlds.formatSize(file.length()) + ")");
+            String modeNote = prefs().getBoolean("manualToml", false) ? " • Manual mode ON" : " • App-managed";
+            tomlStatus.setText("Loaded " + Profiles.active(this).name + "/pumpkin.toml (" + Worlds.formatSize(file.length()) + ")" + modeNote);
         } catch (IOException e) {
             tomlStatus.setText("Could not read file: " + e.getMessage());
         }
@@ -802,8 +818,9 @@ public class MainActivity extends Activity {
                 Files.write(bak.toPath(), old);
             }
             Files.write(file.toPath(), tomlInput.getText().toString().getBytes(StandardCharsets.UTF_8));
-            toast("Saved! Previous version backed up to pumpkin.toml.bak");
-            tomlStatus.setText("Saved successfully (backup at pumpkin.toml.bak)");
+            prefs().edit().putBoolean("manualToml", true).apply();
+            toast("Saved! Manual mode ON — Server will keep your edits on Start.");
+            tomlStatus.setText("Saved (Manual mode ON • backup at pumpkin.toml.bak)");
         } catch (IOException e) {
             toast("Save failed: " + e.getMessage());
         }
@@ -846,10 +863,18 @@ public class MainActivity extends Activity {
     void pluginMenu(File file, boolean enabled) { PluginsScreen.menu(this, file, enabled); }
 
     View buildTools() {
-        View view = newPage("Server must be running. Type the exact player name.");
+        View view = newPage("Profile: " + Profiles.active(this).name + " • Server must be running for commands.");
 
+        LinearLayout accessCard = card();
+        page = accessCard;
+        text("ACCESS & WHITELIST", 11, ACCENT, true).setPadding(0, 0, 0, dp(4));
+        friendsOnly = toggleSwitch("Only friends on my list can join (whitelist)", prefs().getBoolean("friendsOnly", false));
+        text("Applies on next server start.", 11, TEXT_MUTED, false);
+
+        page = (LinearLayout) ((ScrollView) view).getChildAt(0);
         LinearLayout toolsCard = card();
         page = toolsCard;
+        text("PLAYER ACTIONS", 11, ACCENT, true).setPadding(0, 0, 0, dp(4));
         EditText who = field("", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         who.setHint("Player name");
         String[][] actions = {
@@ -965,6 +990,7 @@ public class MainActivity extends Activity {
 
         content = new FrameLayout(this);
         column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
+        column.addView(buildBottomNav());
 
         scrim = new View(this);
         scrim.setBackgroundColor(0xAA000000);
@@ -973,6 +999,45 @@ public class MainActivity extends Activity {
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         buildDrawer(root);
         return root;
+    }
+
+    View buildBottomNav() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setBackgroundColor(CARD);
+        nav.setPadding(dp(4), dp(4), dp(4), dp(6));
+        navTabs.clear();
+        String[] labels = {"Home", "Console", "Players", "World", "Config"};
+        @SuppressWarnings("unchecked")
+        Supplier<View>[] targets = new Supplier[] {
+            (Supplier<View>) () -> home,
+            (Supplier<View>) () -> console,
+            (Supplier<View>) () -> tools,
+            (Supplier<View>) () -> world,
+            (Supplier<View>) () -> settings
+        };
+        for (int i = 0; i < labels.length; i++) {
+            final Supplier<View> target = targets[i];
+            TextView tab = new TextView(this);
+            tab.setText(labels[i]);
+            tab.setTextSize(12);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(2), dp(10), dp(2), dp(10));
+            tab.setTag(target);
+            tab.setOnClickListener(v -> show(target.get()));
+            navTabs.add(tab);
+            nav.addView(tab, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return nav;
+    }
+
+    void updateBottomNav() {
+        for (TextView tab : navTabs) {
+            boolean active = ((Supplier<?>) tab.getTag()).get() == current;
+            tab.setTextColor(active ? ACCENT : TEXT_MUTED);
+            tab.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+            tab.setBackground(pressable(rounded(active ? CARD_ALT : CARD, active ? BORDER : 0, 10)));
+        }
     }
 
     void buildDrawer(FrameLayout root) {
@@ -1002,18 +1067,19 @@ public class MainActivity extends Activity {
         title.setPadding(dp(12), 0, 0, 0);
         header.addView(title);
 
-        section(list, "SERVER");
-        item(list, "Home", R.drawable.ic_home, () -> home, null);
+        section(list, "ACTIVE SERVER");
+        item(list, "Dashboard", R.drawable.ic_home, () -> home, null);
         item(list, "Full console", R.drawable.ic_console, () -> console, null);
-        item(list, "My servers", R.drawable.ic_profiles, () -> profiles, null);
-        item(list, "Player tools", R.drawable.ic_players, () -> tools, null);
+        item(list, "Players", R.drawable.ic_players, () -> tools, null);
         item(list, "World & backups", R.drawable.ic_world, () -> world, null);
         item(list, "Plugins", R.drawable.ic_plugin, () -> plugins, null);
-        section(list, "APP");
-        item(list, "Join from anywhere", R.drawable.ic_link, () -> remote, null);
-        item(list, "Settings", R.drawable.ic_settings, () -> settings, null);
+        item(list, "Server config", R.drawable.ic_settings, () -> settings, null);
         item(list, "Edit pumpkin.toml", R.drawable.ic_edit, () -> tomlEditor, null);
         item(list, "Server files", R.drawable.ic_folder, null, this::openFiles);
+        section(list, "APP & NETWORK");
+        item(list, "My servers", R.drawable.ic_profiles, () -> profiles, null);
+        item(list, "Join from anywhere", R.drawable.ic_link, () -> remote, null);
+        item(list, "App & system", R.drawable.ic_settings, () -> appSettings, null);
         item(list, "Setup guide", R.drawable.ic_guide, null, () -> {
             if (ServerService.busy) toast("Stop the server first");
             else {
@@ -1086,18 +1152,19 @@ public class MainActivity extends Activity {
     String titleFor(View view) {
         if (view == console) return "Console";
         if (view == profiles) return "My servers";
-        if (view == tools) return "Player tools";
+        if (view == tools) return "Players";
         if (view == world) return "World & backups";
         if (view == plugins) return "Plugins";
         if (view == remote) return "Join from anywhere";
-        if (view == settings) return "Settings";
+        if (view == settings) return "Server config";
+        if (view == appSettings) return "App & system";
         if (view == tomlEditor) return "pumpkin.toml";
         return "Pocket Pumpkin";
     }
 
     void show(View view) {
         if (current == remote && view != remote) saveRemote();
-        if (current == settings && view != settings) {
+        if ((current == settings || current == world || current == tools || current == appSettings) && view != current) {
             save();
             refreshProfiles();
         }
@@ -1106,9 +1173,10 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         content.addView(view);
         barTitle.setText(titleFor(view));
+        updateBottomNav();
         if (view == home) scrollToEnd(homeLogScroll);
         if (view == console) scrollToEnd(logScroll);
-        if (view == world) refreshIconPreview();
+        if (view == settings) refreshIconPreview();
         if (view == plugins) refreshPlugins();
         if (view == profiles) refreshProfiles();
         if (view == tomlEditor) loadTomlFile();
@@ -1121,42 +1189,49 @@ public class MainActivity extends Activity {
     }
 
     void save() {
-        int count;
-        try { count = Integer.parseInt(max.getText().toString()); }
-        catch (NumberFormatException e) { count = 8; }
-        count = Math.max(1, Math.min(50, count));
-        max.setText(String.valueOf(count));
-        int keepIdx = Math.max(0, Math.min(keepValues.length - 1, backupKeep.getSelectedItemPosition()));
-        int restIdx = Math.max(0, Math.min(restartValues.length - 1, restartSchedule.getSelectedItemPosition()));
-        prefs().edit()
-            .putString("name", name.getText().toString())
-            .putInt("players", count)
-            .putString("difficulty", (String) difficulty.getSelectedItem())
-            .putString("gamemode", (String) mode.getSelectedItem())
-            .putInt("viewDistance", 4 + viewDistBar.getProgress())
-            .putInt("simDistance", 4 + simDistBar.getProgress())
-            .putBoolean("chunkCaching", chunkCaching.isChecked())
-            .putBoolean("onlineMode", onlineMode.isChecked())
-            .putBoolean("allowNether", allowNether.isChecked())
-            .putBoolean("allowEnd", allowEnd.isChecked())
-            .putInt("spawnProtection", spawnProtBar.getProgress())
-            .putBoolean("pvp", pvp.isChecked())
-            .putBoolean("hardcore", hardcore.isChecked())
-            .putBoolean("friendsOnly", friendsOnly.isChecked())
-            .putBoolean("restart", restart.isChecked())
-            .putInt("restartHours", restartValues[restIdx])
-            .putBoolean("autoBackup", autoBackup.isChecked())
-            .putInt("backupKeep", keepValues[keepIdx])
-            .putBoolean("telemetry", telemetry.isChecked())
-            .apply();
-        globalPrefs().edit()
-            .putInt("heatLimit", heatValues[Math.max(0, heatLimit.getSelectedItemPosition())])
-            .putInt("batteryLimit", lowValues[Math.max(0, batteryLimit.getSelectedItemPosition())])
-            .putInt("backupHours", everyValues[Math.max(0, backupEvery.getSelectedItemPosition())])
-            .putInt("idleStopMinutes", idleValues[Math.max(0, idleStop.getSelectedItemPosition())])
-            .putBoolean("joinAlerts", joinAlerts.isChecked())
-            .putBoolean(BootReceiver.PREF_KEY, autoStartBoot != null && autoStartBoot.isChecked())
-            .apply();
+        SharedPreferences.Editor pe = prefs().edit();
+        if (max != null) {
+            int count;
+            try { count = Integer.parseInt(max.getText().toString()); }
+            catch (NumberFormatException e) { count = 8; }
+            count = Math.max(1, Math.min(50, count));
+            max.setText(String.valueOf(count));
+            pe.putInt("players", count);
+        }
+        if (name != null) pe.putString("name", name.getText().toString());
+        if (difficulty != null) pe.putString("difficulty", (String) difficulty.getSelectedItem());
+        if (mode != null) pe.putString("gamemode", (String) mode.getSelectedItem());
+        if (viewDistBar != null) pe.putInt("viewDistance", 4 + viewDistBar.getProgress());
+        if (simDistBar != null) pe.putInt("simDistance", 4 + simDistBar.getProgress());
+        if (chunkCaching != null) pe.putBoolean("chunkCaching", chunkCaching.isChecked());
+        if (onlineMode != null) pe.putBoolean("onlineMode", onlineMode.isChecked());
+        if (allowNether != null) pe.putBoolean("allowNether", allowNether.isChecked());
+        if (allowEnd != null) pe.putBoolean("allowEnd", allowEnd.isChecked());
+        if (spawnProtBar != null) pe.putInt("spawnProtection", spawnProtBar.getProgress());
+        if (pvp != null) pe.putBoolean("pvp", pvp.isChecked());
+        if (hardcore != null) pe.putBoolean("hardcore", hardcore.isChecked());
+        if (friendsOnly != null) pe.putBoolean("friendsOnly", friendsOnly.isChecked());
+        if (restart != null) pe.putBoolean("restart", restart.isChecked());
+        if (restartSchedule != null) {
+            int restIdx = Math.max(0, Math.min(restartValues.length - 1, restartSchedule.getSelectedItemPosition()));
+            pe.putInt("restartHours", restartValues[restIdx]);
+        }
+        if (autoBackup != null) pe.putBoolean("autoBackup", autoBackup.isChecked());
+        if (backupKeep != null) {
+            int keepIdx = Math.max(0, Math.min(keepValues.length - 1, backupKeep.getSelectedItemPosition()));
+            pe.putInt("backupKeep", keepValues[keepIdx]);
+        }
+        if (telemetry != null) pe.putBoolean("telemetry", telemetry.isChecked());
+        pe.apply();
+
+        SharedPreferences.Editor ge = globalPrefs().edit();
+        if (heatLimit != null) ge.putInt("heatLimit", heatValues[Math.max(0, heatLimit.getSelectedItemPosition())]);
+        if (batteryLimit != null) ge.putInt("batteryLimit", lowValues[Math.max(0, batteryLimit.getSelectedItemPosition())]);
+        if (backupEvery != null) ge.putInt("backupHours", everyValues[Math.max(0, backupEvery.getSelectedItemPosition())]);
+        if (idleStop != null) ge.putInt("idleStopMinutes", idleValues[Math.max(0, idleStop.getSelectedItemPosition())]);
+        if (joinAlerts != null) ge.putBoolean("joinAlerts", joinAlerts.isChecked());
+        if (autoStartBoot != null) ge.putBoolean(BootReceiver.PREF_KEY, autoStartBoot.isChecked());
+        ge.apply();
     }
 
     void toggle() {
@@ -1432,13 +1507,23 @@ public class MainActivity extends Activity {
         scrollToEnd(homeLogScroll);
     }
 
+    void notifyFilesRootsChanged() {
+        try {
+            getContentResolver().notifyChange(DocumentsContract.buildRootsUri(FilesProvider.AUTHORITY), null);
+        } catch (Throwable ignored) {}
+    }
+
     void openFiles() {
-        Uri uri = DocumentsContract.buildRootUri(FilesProvider.AUTHORITY, FilesProvider.ROOT);
+        Profiles.activeDir(this);
+        notifyFilesRootsChanged();
+        String activeId = Profiles.activeId(this);
+        String rootId = Profiles.DEFAULT_ID.equals(activeId) ? FilesProvider.ROOT : activeId;
+        Uri uri = DocumentsContract.buildRootUri(FilesProvider.AUTHORITY, rootId);
         try {
             startActivity(new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, DocumentsContract.Root.MIME_TYPE_ITEM));
         } catch (ActivityNotFoundException | SecurityException e) {
-            toast("Open your Files app and choose Pocket Pumpkin in the menu");
+            toast("Open your Files app and choose Pocket Pumpkin — " + Profiles.active(this).name);
         }
     }
 

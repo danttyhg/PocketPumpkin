@@ -41,7 +41,13 @@ final class Changelog {
     }
 
     private static final ReleaseEntry[] LOCAL_ENTRIES = {
-        new ReleaseEntry("v1.1.1", "Latest",
+        new ReleaseEntry("v1.1.2", "Latest",
+            "• New 5-tab bottom navigation bar (Home, Console, Players, World, Config)\n"
+          + "• Reorganized every screen: added App & system, moved backups & gamerules to World, whitelist to Players, icon to Server config, and full profile migration to My servers\n"
+          + "• Fixed Edit pumpkin.toml: manual edits now stick on Start (with Re-sync from Server config option)\n"
+          + "• Fixed Server files: opens the active server profile folder and refreshes Files app roots on profile changes",
+            false),
+        new ReleaseEntry("v1.1.1", "2026-12-29",
             "• Automatic playit.gg agent claiming (one-tap browser Approve, no Secret Key copy/paste)\n"
           + "• Added quick Open playit.gg dashboard button in Join from anywhere\n"
           + "• Changelog fixes: Activity lifecycle guards, in-place refresh, richer merged notes, and exact version matching",

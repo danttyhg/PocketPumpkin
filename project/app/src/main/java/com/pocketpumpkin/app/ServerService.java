@@ -297,7 +297,12 @@ public class ServerService extends Service {
             }
             if (!binary.exists()) download(binary);
             if (stopRequested) return;
-            writeSettings(new File(dir, "pumpkin.toml"), p);
+            File tomlFile = new File(dir, "pumpkin.toml");
+            if (p.getBoolean("manualToml", false) && tomlFile.exists()) {
+                addLog("[launcher] Manual pumpkin.toml mode active — keeping your custom file.");
+            } else {
+                writeSettings(tomlFile, p);
+            }
             startTunnel();
 
             int restarts = 0;

@@ -85,6 +85,7 @@ final class ProfilesScreen {
                 String id = Profiles.create(ui, n);
                 Profiles.setActive(ui, id);
                 ui.reloadForProfile();
+                ui.notifyFilesRootsChanged();
                 ui.toast("Created & switched to " + n);
             })
             .setNegativeButton("Cancel", null).show();
@@ -97,6 +98,7 @@ final class ProfilesScreen {
             .setView(input)
             .setPositiveButton("Save", (d, i) -> {
                 Profiles.rename(ui, profile.id, input.getText().toString());
+                ui.notifyFilesRootsChanged();
                 ProfilesScreen.refresh(ui);
             })
             .setNegativeButton("Cancel", null).show();
@@ -108,11 +110,19 @@ final class ProfilesScreen {
     }
 
     static View build(MainActivity ui) {
-        View view = ui.newPage("Each server has its own world, plugins, backups and settings.");
+        View view = ui.newPage("Each server has its own world, plugins, backups, files and settings.");
         ui.profileList = new LinearLayout(ui);
         ui.profileList.setOrientation(LinearLayout.VERTICAL);
         ui.page.addView(ui.profileList);
         ProfilesScreen.refresh(ui);
+
+        LinearLayout migCard = ui.card();
+        ui.page = migCard;
+        ui.text("FULL MIGRATION (ALL PROFILES)", 11, MainActivity.ACCENT, true).setPadding(0, 0, 0, ui.dp(4));
+        ui.text("Exports worlds, configs, plugins, and settings for every profile (excludes binary & playit key).",
+            12, MainActivity.TEXT_MUTED, false);
+        ui.buttonOutlined("Export ALL profiles (.zip)", v -> ui.launchExportAll());
+        ui.buttonOutlined("Import ALL profiles (.zip)", v -> ui.launchImportAll());
         return view;
     }
 
