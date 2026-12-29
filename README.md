@@ -46,6 +46,6 @@ Run a lightweight [PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin) Minecraft s
 
 ## License & Attribution
 
-* **Pocket Pumpkin:** Licensed under the terms in [LICENSE](https://www.google.com/search?q=LICENSE).
+* **Pocket Pumpkin:** Licensed under the terms in [LICENSE](https://github.com/danttyhg/PocketPumpkin?tab=MIT-1-ov-file)).
 * **[PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin):** Licensed under **GPL-3.0** (Plugin API dual-licensed under MIT / Apache-2.0). Not bundled or modified—downloaded separately at runtime as an external server binary.
 * **[playit-agent (`playitd`)](https://github.com/playit-cloud/playit-agent):** Licensed under **BSD-2-Clause**. Bundled as `libplayitd.so` to provide `playit.gg` remote tunneling; copyright and license terms belong to the playit-cloud contributors.
