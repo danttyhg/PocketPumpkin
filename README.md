@@ -1,3 +1,4 @@
+<img width="512" height="512" alt="26678" src="https://github.com/user-attachments/assets/50df60fd-f4be-428c-8989-2445ad50fd17" />
 # Pocket Pumpkin
 
 Run a lightweight [PumpkinMC](https://github.com/Pumpkin-MC/Pumpkin) Minecraft server (Java & Bedrock) straight from your Android phone—zero external libraries, dark slate UI, multi-server profiles, and built-in `playit.gg` remote tunneling.
